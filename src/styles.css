@@ -263,6 +263,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .event-total b { font: 800 1.3rem "Barlow Condensed"; }
 .event-total > strong { padding-left: 12px; border-left: 1px solid #385164; color: var(--lime); font: 800 2.4rem "Barlow Condensed"; line-height: .9; }
 
+
+/* Inline scoring bonuses */
+.trick-button.selected { outline: 3px solid var(--yellow); outline-offset: -3px; }
+/* The active trick must keep every bonus visible in a single compact panel. */
+.inline-bonus-dock { grid-column: 1 / -1; padding: 5px 7px 7px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 7px; align-items: center; border-top: 2px solid var(--blue); background: #edf5f4; box-shadow: inset 0 3px 0 var(--lime); }
+.inline-bonus-dock .selected-summary { min-width: 0; padding: 1px 0; border: 0; }
+.inline-bonus-dock .selected-summary > span { display: none; }
+.inline-bonus-dock .selected-summary > strong { display: inline; margin: 0; font-size: .86rem; line-height: 1; white-space: nowrap; }
+.inline-bonus-dock .selected-summary p { display: inline; margin: 0 0 0 5px; font-size: .61rem; white-space: nowrap; }
+.inline-bonus-dock .bonus-buttons { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 4px; overflow: visible; }
+.inline-bonus-dock .bonus-buttons button { min-width: 0; min-height: 36px; padding: 3px 3px; border-radius: 6px; background: white; font-size: .55rem; line-height: 1; }
+.inline-bonus-dock .bonus-buttons button small { margin-top: 2px; font-size: .5rem; }
+.inline-bonus-dock .bonus-buttons button.active { background: var(--blue); box-shadow: inset 0 -3px 0 var(--lime); }
+.inline-bonus-dock .edit-tools { display: flex; gap: 3px; align-items: center; }
+.inline-bonus-dock .edit-tools > span { display: none; }
+.inline-bonus-dock .edit-tools button { min-height: 21px; padding: 2px 4px; font-size: .52rem; }
+
 /* Results */
 .live-pill { padding: 10px 13px; display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 99px; background: var(--white); font-size: .7rem; font-weight: 800; }
 .class-results-list { display: grid; gap: 30px; }
@@ -382,7 +399,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
   .score-exit span { display: none; }
   .ride-timer { display: none; }
   .scoring-workspace { grid-template-columns: minmax(0, 1fr) 310px; }
-  .bonus-dock { grid-template-columns: 170px 1fr; }
+  .bonus-dock, .inline-bonus-dock { grid-template-columns: 170px 1fr; }
   .edit-tools { grid-column: 1 / -1; display: flex; align-items: center; }
   .edit-tools > span { grid-column: auto; }
   .list-header, .competitor-row { grid-template-columns: 64px 82px minmax(180px, 1.4fr) 100px 70px 150px; }
@@ -440,7 +457,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
   .scoring-workspace { display: flex; flex-direction: column; }
   .event-log { order: -1; max-height: 340px; border-left: 0; border-bottom: 1px solid var(--line); }
   .event-list { min-height: 90px; max-height: 160px; }
-  .bonus-dock { grid-template-columns: 1fr; }
+  .bonus-dock, .inline-bonus-dock { grid-template-columns: 1fr; }
+  .inline-bonus-dock .selected-summary { border-right: 0; border-bottom: 1px solid var(--line); }
   .selected-summary { border-right: 0; border-bottom: 1px solid var(--line); }
   .trick-zone { padding: 9px; }
   .trick-matrix { grid-template-columns: 1fr; }

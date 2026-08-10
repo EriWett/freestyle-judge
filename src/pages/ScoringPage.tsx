@@ -140,9 +140,31 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
   const elapsed = ride.startedAt ? Math.floor((now - new Date(ride.startedAt).getTime()) / 1000) : 0;
   const remaining = Math.max(0, phase.rideDurationSeconds - elapsed);
   const selectedBreakdown = selectedEvent ? score.events.find((event) => event.eventId === selectedEvent.id) : null;
-  const eligibleBonuses = selectedTrick ? ruleSet.bonusDefinitions.filter((bonus) => bonus.enabled && selectedTrick.eligibleBonusIds.includes(bonus.id)) : [];
-  const previousEvent = selectedEvent ? ride.events[ride.events.findIndex((event) => event.id === selectedEvent.id) - 1] : null;
+  const bonusAppliesToTrick = (bonusId: string, trick: TrickDefinition) => {
+    const definition = ruleSet.bonusDefinitions.find((bonus) => bonus.id === bonusId);
+    return Boolean(definition?.enabled && (definition.applicableTrickIds.includes("*") || definition.applicableTrickIds.includes(trick.id)) && trick.eligibleBonusIds.includes(bonusId));
+  };
+  const selectedIndex = selectedEvent ? ride.events.findIndex((event) => event.id === selectedEvent.id) : -1;
+  const previousEvent = selectedIndex > 0 ? ride.events[selectedIndex - 1] : null;
   const previousTrick = previousEvent ? ruleSet.trickDefinitions.find((trick) => trick.id === previousEvent.trickId) : null;
+  const eligibleBonuses = selectedTrick ? ruleSet.bonusDefinitions.filter((bonus) =>
+    bonusAppliesToTrick(bonus.id, selectedTrick) && (!bonus.isLink || Boolean(previousTrick && bonusAppliesToTrick(bonus.id, previousTrick)))
+  ) : [];
+  const selectedBonusPanel = selectedEvent && selectedTrick && selectedBreakdown ? (
+    <div className="inline-bonus-dock">
+      <div className="selected-summary"><span>VALD</span><strong>{selectedTrick.name} {directionLabel(selectedEvent.direction)}</strong><p>{selectedBreakdown.basePoints}{selectedBreakdown.bonuses.map((bonus) => ` + ${bonus.name} ${bonus.points}`).join("")} = <b>{selectedBreakdown.total}</b></p></div>
+      <div className="bonus-buttons">
+        {eligibleBonuses.map((bonus) => {
+          const active = selectedEvent.bonuses.some((item) => item.bonusId === bonus.id);
+          return <button key={bonus.id} className={active ? "active" : ""} onClick={() => toggleBonus(bonus.id)}>{active ? "✓ " : "+ "}{bonus.name}<small>{calculateBonusPoints(bonus, selectedBreakdown.basePoints)} p</small></button>;
+        })}
+      </div>
+      <div className="edit-tools">
+        <span>Riktning</span>{directionsFor(selectedTrick.directionType).map((direction) => <button key={direction} className={selectedEvent.direction === direction ? "active" : ""} onClick={() => changeDirection(direction)}>{directionLabel(direction) || "–"}</button>)}
+        <button onClick={() => setReplaceMode(true)}>Byt trick</button><button className="danger" onClick={deleteSelected}>Ta bort</button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className="scoring-page">
@@ -162,23 +184,6 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
             {replaceMode && <div className="replace-notice">Välj nytt trick för markerad rad <button onClick={() => setReplaceMode(false)}>Avbryt</button></div>}
           </div>
 
-          {selectedEvent && selectedTrick && selectedBreakdown && (
-            <div className="bonus-dock">
-              <div className="selected-summary"><span>VALD</span><strong>{selectedTrick.name} {directionLabel(selectedEvent.direction)}</strong><p>{selectedBreakdown.basePoints}{selectedBreakdown.bonuses.map((bonus) => ` + ${bonus.name} ${bonus.points}`).join("")} = <b>{selectedBreakdown.total}</b></p></div>
-              <div className="bonus-buttons">
-                {eligibleBonuses.map((bonus) => {
-                  const isLink = Boolean(bonus.isLink);
-                  const active = selectedEvent.bonuses.some((item) => item.bonusId === bonus.id);
-                  const linkAllowed = !isLink || Boolean(previousEvent && previousTrick?.eligibleBonusIds.includes(bonus.id));
-                  return <button key={bonus.id} disabled={!linkAllowed} className={active ? "active" : ""} onClick={() => toggleBonus(bonus.id)}>{active ? "✓ " : "+ "}{bonus.name}<small>{calculateBonusPoints(bonus, selectedBreakdown.basePoints)} p</small></button>;
-                })}
-              </div>
-              <div className="edit-tools">
-                <span>Riktning</span>{directionsFor(selectedTrick.directionType).map((direction) => <button key={direction} className={selectedEvent.direction === direction ? "active" : ""} onClick={() => changeDirection(direction)}>{directionLabel(direction) || "–"}</button>)}
-                <button onClick={() => setReplaceMode(true)}>Byt trick</button><button className="danger" onClick={deleteSelected}>Ta bort</button>
-              </div>
-            </div>
-          )}
 
           <div className="trick-matrix">
             {relevantTricks.map((trick) => (
@@ -188,11 +193,13 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
                   {directionsFor(trick.directionType).map((direction) => {
                     const registered = ride.events.find((event) => event.trickId === trick.id && event.direction === direction);
                     const breakdown = registered ? score.events.find((event) => event.eventId === registered.id) : null;
-                    return <button key={direction} className={registered ? "trick-button registered" : "trick-button"} onClick={() => registerTrick(trick, direction)}>
+                    const isSelected = registered?.id === selectedEventId;
+                    return <button key={direction} className={registered ? (isSelected ? "trick-button registered selected" : "trick-button registered") : "trick-button"} onClick={() => registerTrick(trick, direction)}>
                       <span>{directionLabel(direction) || "TRICK"}</span><strong>{registered ? breakdown?.total ?? registered.calculatedPoints : scoreForDirection(trick, direction)}</strong><small>{registered ? `✓ ${breakdown?.bonuses.map((bonus) => bonus.name).join(" · ") || "REGISTRERAD"}` : "POÄNG"}</small>
                     </button>;
                   })}
                 </div>
+                {ride.events.some((event) => event.id === selectedEventId && event.trickId === trick.id) && selectedBonusPanel}
               </article>
             ))}
           </div>
