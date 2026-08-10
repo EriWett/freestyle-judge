@@ -1,0 +1,10 @@
+{
+  "name": "Freestyle Judge",
+  "short_name": "FJ Judge",
+  "description": "Offline-first freestylekajak scoring",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#071b2d",
+  "orientation": "any"
+}
