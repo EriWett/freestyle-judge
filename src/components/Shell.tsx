@@ -51,6 +51,17 @@ export function Shell({ state, competition, view, onNavigate, onSelectCompetitio
       )}
       <main className={scoring ? "main scoring-main" : "main"}>{children}</main>
       {!scoring && (
+        <section className="mobile-competition-bar" aria-label="Aktiv tävling">
+          <label className="mobile-competition-field" htmlFor="mobile-competition-select">
+            <span>Aktiv tävling</span>
+            <select id="mobile-competition-select" value={competition?.id ?? ""} onChange={(event) => onSelectCompetition(event.target.value)}>
+              {state.competitions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          <button className="mobile-new-competition" onClick={onNewCompetition}>+ Ny</button>
+        </section>
+      )}
+      {!scoring && (
         <nav className="mobile-nav" aria-label="Mobil navigering">
           {navItems.map((item) => (
             <button key={item.view} className={view === item.view ? "active" : ""} onClick={() => onNavigate(item.view)}>

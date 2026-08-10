@@ -77,7 +77,7 @@ h2 { margin-bottom: 8px; font-size: 2rem; line-height: 1; }
 .notice.error { border: 1px solid #e7b8b0; color: #7d2828; background: #fff0ed; }
 .text-danger { padding: 8px 0; color: var(--danger); background: transparent; font-weight: 700; text-decoration: underline; }
 .danger-zone { margin-top: 36px; text-align: right; }
-.mobile-nav { display: none; }
+.mobile-nav, .mobile-competition-bar { display: none; }
 
 /* Dashboard */
 .dashboard-header h1 { max-width: 900px; }
@@ -390,11 +390,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 }
 
 @media (max-width: 800px) {
-  body { padding-bottom: 70px; }
+  body { padding-bottom: 142px; }
   .app-shell { display: block; }
   .sidebar { display: none; }
   .page { padding: 24px 15px 45px; }
   .page-header { flex-direction: column; }
+  /* Mobile competition picker */
+  .mobile-competition-bar { position: fixed; right: 0; bottom: 66px; left: 0; min-height: 76px; padding: 9px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; border-top: 1px solid #2c4557; color: white; background: #102a3d; z-index: 99; box-shadow: 0 -7px 18px rgba(7, 27, 45, .14); }
+  .mobile-competition-field { min-width: 0; display: grid; gap: 4px; color: #a9bac6; font-size: .57rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+  .mobile-competition-field select { height: 39px; padding: 7px 31px 7px 10px; border-color: #355267; color: white; background: #0b2032; font-size: .77rem; font-weight: 700; }
+  .mobile-new-competition { min-height: 39px; padding: 8px 12px; border-radius: 8px; color: var(--ink); background: var(--lime); font-size: .75rem; font-weight: 900; white-space: nowrap; }
   .mobile-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 66px; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid #2c4557; color: white; background: var(--ink); z-index: 100; }
   .mobile-nav button { display: grid; place-items: center; align-content: center; gap: 3px; color: #9eb0bc; background: transparent; font-size: .62rem; font-weight: 800; }
   .mobile-nav button span { font: 800 .66rem "Barlow Condensed"; }
