@@ -3,6 +3,7 @@ import type { Competition, Ride } from "../domain/models";
 import { createId } from "../domain/models";
 import type { View } from "../components/Shell";
 import { exportCompetitionJson, exportResultsCsv, readCompetitionFile } from "../utils/export";
+import { featureText, phaseText, useI18n } from "../i18n";
 
 interface Props {
   competition: Competition;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function DashboardPage({ competition, onNavigate, onStartRide, onImport, onDelete }: Props) {
+  const { language, t } = useI18n();
   const [importError, setImportError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const phase = competition.phases[0];
@@ -42,64 +44,64 @@ export function DashboardPage({ competition, onNavigate, onStartRide, onImport, 
   const handleImport = async (file?: File) => {
     if (!file) return;
     try { onImport(await readCompetitionFile(file)); }
-    catch (error) { setImportError(error instanceof Error ? error.message : "Importen misslyckades."); }
+    catch (error) { setImportError(error instanceof Error ? t("invalidImport") : t("importFailed")); }
   };
 
   return (
     <div className="page dashboard-page">
       <header className="page-header dashboard-header">
         <div>
-          <p className="eyebrow">Tävlingscentral</p>
+          <p className="eyebrow">{t("competitionHub")}</p>
           <h1>{competition.name}</h1>
           <div className="meta-row">
-            <span className="feature-badge">{competition.featureType === "HOLE" ? "Hole / vals" : competition.featureType === "WAVE" ? "Wave" : "Custom feature"}</span>
-            <span>{competition.ruleSet.name}</span><span>{competition.location}</span><span>{competition.date}</span>
+            <span className="feature-badge">{featureText(competition.featureType, language)}</span>
+            <span>{competition.rulesetId === "custom-local" ? (language === "sv" ? "Custom / Lokal" : "Custom / Local") : competition.ruleSet.name}</span><span>{competition.location}</span><span>{competition.date}</span>
           </div>
         </div>
         <div className="header-actions">
-          <button className="button secondary" onClick={() => exportCompetitionJson(competition)}>Exportera JSON</button>
-          <button className="button secondary" onClick={() => exportResultsCsv(competition)}>Resultat CSV</button>
-          <button className="button ghost" onClick={() => inputRef.current?.click()}>Importera</button>
+          <button className="button secondary" onClick={() => exportCompetitionJson(competition)}>{t("exportJson")}</button>
+          <button className="button secondary" onClick={() => exportResultsCsv(competition)}>{t("resultsCsv")}</button>
+          <button className="button ghost" onClick={() => inputRef.current?.click()}>{t("import")}</button>
           <input ref={inputRef} hidden type="file" accept="application/json,.json" onChange={(event) => void handleImport(event.target.files?.[0])} />
         </div>
       </header>
       {importError && <div className="notice error">{importError}</div>}
 
       <section className="score-launch">
-        <div className="launch-phase"><span>Aktuell fas</span><strong>{phase.name.toUpperCase()}</strong></div>
+        <div className="launch-phase"><span>{t("currentPhase")}</span><strong>{phaseText(phase.name, language).toUpperCase()}</strong></div>
         <div className="next-athlete">
-          <span>{activeRide ? "Pågående åk" : nextCompetitor ? "Nästa start" : "Fasen är klar"}</span>
+          <span>{activeRide ? t("rideInProgress") : nextCompetitor ? t("nextStart") : t("phaseComplete")}</span>
           {nextCompetitor ? (
-            <div><strong className="start-number">#{nextCompetitor.startNumber}</strong><div><h2>{nextCompetitor.name}</h2><p>{nextCompetitor.club} · Åk {activeRide?.rideNumber ?? nextSlot?.rideNumber}/{phase.ridesPerCompetitor}</p></div></div>
-          ) : <h2>Alla åk är registrerade</h2>}
+            <div><strong className="start-number">#{nextCompetitor.startNumber}</strong><div><h2>{nextCompetitor.name}</h2><p>{nextCompetitor.club} · {t("ride")} {activeRide?.rideNumber ?? nextSlot?.rideNumber}/{phase.ridesPerCompetitor}</p></div></div>
+          ) : <h2>{t("allRidesRegistered")}</h2>}
         </div>
         <button className="start-scoring" onClick={start} disabled={!nextCompetitor}>
-          <span>{activeRide ? "Fortsätt domarläge" : "Starta domarläge"}</span><b>→</b>
+          <span>{activeRide ? t("continueScoring") : t("startScoring")}</span><b>→</b>
         </button>
       </section>
 
       <section className="dashboard-grid">
         <article className="progress-card">
-          <div className="section-title"><div><p className="eyebrow">Genomförande</p><h2>{completedRides} av {totalRides} åk klara</h2></div><strong>{progress}%</strong></div>
+          <div className="section-title"><div><p className="eyebrow">{t("progress")}</p><h2>{t("ridesComplete", { complete: completedRides, total: totalRides })}</h2></div><strong>{progress}%</strong></div>
           <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-          <div className="progress-stats"><span><b>{competitors.length}</b> tävlande</span><span><b>{phase.ridesPerCompetitor}</b> åk per person</span><span><b>{phase.rideDurationSeconds}s</b> åktid</span></div>
+          <div className="progress-stats"><span><b>{competitors.length}</b> {t("registeredCompetitors")}</span><span><b>{phase.ridesPerCompetitor}</b> {t("ridesPerPerson")}</span><span><b>{phase.rideDurationSeconds}s</b> {t("rideTime")}</span></div>
         </article>
         <article className="leader-card">
-          <p className="eyebrow">Senast registrerat</p>
+          <p className="eyebrow">{t("latestRecorded")}</p>
           {competition.rides.filter((ride) => ride.status === "COMPLETE").slice(-1).map((ride) => {
             const athlete = competitors.find((item) => item.id === ride.competitorId);
-            return <div key={ride.id} className="last-score"><strong>{ride.calculatedScore}</strong><span>poäng</span><p>#{athlete?.startNumber} {athlete?.name}, åk {ride.rideNumber}</p></div>;
+            return <div key={ride.id} className="last-score"><strong>{ride.calculatedScore}</strong><span>{t("points")}</span><p>#{athlete?.startNumber} {athlete?.name}, {t("ride").toLowerCase()} {ride.rideNumber}</p></div>;
           })}
-          {!completedRides && <p>Inga avslutade åk ännu.</p>}
+          {!completedRides && <p>{t("noCompletedRides")}</p>}
         </article>
       </section>
 
       <section className="quick-actions">
-        <button onClick={() => onNavigate("competitors")}><span>02</span><strong>Tävlande</strong><small>Lägg till och ändra startordning</small><b>→</b></button>
-        <button onClick={() => onNavigate("results")}><span>03</span><strong>Resultat</strong><small>Ranking och räknade åk</small><b>→</b></button>
-        <button onClick={() => onNavigate("rules")}><span>04</span><strong>Trick & bonus</strong><small>Redigera tävlingens ruleset</small><b>→</b></button>
+        <button onClick={() => onNavigate("competitors")}><span>02</span><strong>{t("competitors")}</strong><small>{t("competitorsAction")}</small><b>→</b></button>
+        <button onClick={() => onNavigate("results")}><span>03</span><strong>{t("results")}</strong><small>{t("resultsAction")}</small><b>→</b></button>
+        <button onClick={() => onNavigate("rules")}><span>04</span><strong>{t("rules")}</strong><small>{t("rulesAction")}</small><b>→</b></button>
       </section>
-      <div className="danger-zone"><button className="text-danger" onClick={onDelete}>Ta bort tävlingen</button></div>
+      <div className="danger-zone"><button className="text-danger" onClick={onDelete}>{t("deleteCompetition")}</button></div>
     </div>
   );
 }

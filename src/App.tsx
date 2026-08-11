@@ -10,6 +10,27 @@ import { ScoringPage } from "./pages/ScoringPage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { RulesPage } from "./pages/RulesPage";
 import { TrickLibraryPage } from "./pages/TrickLibraryPage";
+import { useI18n } from "./i18n";
+import { icf2026RuleSet } from "./data/rules/icf-2026";
+import { customLocalRuleSet } from "./data/rules/custom-local";
+
+const withCurrentLocalizedDescriptions = (appState: AppState): AppState => ({
+  ...appState,
+  competitions: appState.competitions.map((competition) => {
+    const source = competition.rulesetId === "icf-2026" ? icf2026RuleSet : competition.rulesetId === "custom-local" ? customLocalRuleSet : null;
+    if (!source) return competition;
+    const trickDescriptions = new Map(source.trickDefinitions.map((item) => [item.id, item.description]));
+    const bonusDescriptions = new Map(source.bonusDefinitions.map((item) => [item.id, item.description]));
+    return {
+      ...competition,
+      ruleSet: {
+        ...competition.ruleSet,
+        trickDefinitions: competition.ruleSet.trickDefinitions.map((item) => ({ ...item, description: trickDescriptions.get(item.id) ?? item.description })),
+        bonusDefinitions: competition.ruleSet.bonusDefinitions.map((item) => ({ ...item, description: bonusDescriptions.get(item.id) ?? item.description }))
+      }
+    };
+  })
+});
 
 const initialState = (): AppState => {
   const demo = createDemoCompetition();
@@ -17,6 +38,7 @@ const initialState = (): AppState => {
 };
 
 export default function App() {
+  const { t } = useI18n();
   const [state, setState] = useState<AppState | null>(null);
   const [view, setView] = useState<View>("dashboard");
   const [scoringRideId, setScoringRideId] = useState<string | null>(null);
@@ -24,7 +46,7 @@ export default function App() {
 
   useEffect(() => {
     loadAppState().then((stored) => {
-      setState(stored?.competitions?.length ? stored : initialState());
+      setState(withCurrentLocalizedDescriptions(stored?.competitions?.length ? stored : initialState()));
       hydrated.current = true;
     });
   }, []);
@@ -66,7 +88,7 @@ export default function App() {
   };
 
   const deleteCompetition = () => {
-    if (!state || !competition || !window.confirm(`Ta bort ${competition.name}? Den här åtgärden kan inte ångras.`)) return;
+    if (!state || !competition || !window.confirm(t("deleteCompetitionConfirm", { name: competition.name }))) return;
     const remaining = state.competitions.filter((item) => item.id !== competition.id);
     setState({ competitions: remaining.length ? remaining : [createDemoCompetition()], activeCompetitionId: remaining[0]?.id ?? "demo-freestyle-competition" });
     setView("dashboard");
@@ -83,7 +105,7 @@ export default function App() {
     setView("dashboard");
   };
 
-  if (!state) return <div className="splash"><div className="splash-mark">FJ</div><strong>Freestyle Judge</strong><span>Laddar lokal tävlingsdata…</span></div>;
+  if (!state) return <div className="splash"><div className="splash-mark">FJ</div><strong>Freestyle Judge</strong><span>{t("loading")}</span></div>;
 
   const scoringRide = competition?.rides.find((ride) => ride.id === scoringRideId) ?? null;
   return (

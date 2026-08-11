@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Competition, Ride, RideDirection, RideEvent, TrickDefinition } from "../domain/models";
 import { createId, directionLabel, directionsFor } from "../domain/models";
 import { calculateBonusPoints, calculateRideScore, scoreForDirection } from "../domain/scoring";
+import { phaseText, useI18n, warningText } from "../i18n";
 
 interface Props {
   competition: Competition;
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: Props) {
+  const { language, t } = useI18n();
   const [selectedEventId, setSelectedEventId] = useState<string | null>(ride.events.at(-1)?.id ?? null);
   const [history, setHistory] = useState<Ride[]>([]);
   const [filter, setFilter] = useState("All");
@@ -152,7 +154,7 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
   ) : [];
   const selectedBonusPanel = selectedEvent && selectedTrick && selectedBreakdown ? (
     <div className="inline-bonus-dock">
-      <div className="selected-summary"><span>VALD</span><strong>{selectedTrick.name} {directionLabel(selectedEvent.direction)}</strong><p>{selectedBreakdown.basePoints}{selectedBreakdown.bonuses.map((bonus) => ` + ${bonus.name} ${bonus.points}`).join("")} = <b>{selectedBreakdown.total}</b></p></div>
+      <div className="selected-summary"><span>{t("selected")}</span><strong>{selectedTrick.name} {directionLabel(selectedEvent.direction)}</strong><p>{selectedBreakdown.basePoints}{selectedBreakdown.bonuses.map((bonus) => ` + ${bonus.name} ${bonus.points}`).join("")} = <b>{selectedBreakdown.total}</b></p></div>
       <div className="bonus-buttons">
         {eligibleBonuses.map((bonus) => {
           const active = selectedEvent.bonuses.some((item) => item.bonusId === bonus.id);
@@ -160,8 +162,8 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
         })}
       </div>
       <div className="edit-tools">
-        <span>Riktning</span>{directionsFor(selectedTrick.directionType).map((direction) => <button key={direction} className={selectedEvent.direction === direction ? "active" : ""} onClick={() => changeDirection(direction)}>{directionLabel(direction) || "–"}</button>)}
-        <button onClick={() => setReplaceMode(true)}>Byt trick</button><button className="danger" onClick={deleteSelected}>Ta bort</button>
+        <span>{t("direction")}</span>{directionsFor(selectedTrick.directionType).map((direction) => <button key={direction} className={selectedEvent.direction === direction ? "active" : ""} onClick={() => changeDirection(direction)}>{directionLabel(direction) || "–"}</button>)}
+        <button onClick={() => setReplaceMode(true)}>{t("replaceTrick")}</button><button className="danger" onClick={deleteSelected}>{t("delete")}</button>
       </div>
     </div>
   ) : null;
@@ -169,19 +171,19 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
   return (
     <div className="scoring-page">
       <header className="scoring-header">
-        <button className="score-exit" onClick={onExit}>← <span>Översikt</span></button>
-        <div className="athlete-strip"><strong>#{competitor.startNumber}</strong><div><h1>{competitor.name}</h1><p>{competitor.club} · {phase.name} · Åk {ride.rideNumber}/{phase.ridesPerCompetitor}</p></div></div>
-        <div className={remaining <= 10 ? "ride-timer urgent" : "ride-timer"}><span>TID</span><strong>0:{String(remaining).padStart(2, "0")}</strong></div>
-        <div className="live-total"><span>AKTUELL POÄNG</span><strong>{score.total}</strong><small>pts</small></div>
+        <button className="score-exit" onClick={onExit}>← <span>{t("overview")}</span></button>
+        <div className="athlete-strip"><strong>#{competitor.startNumber}</strong><div><h1>{competitor.name}</h1><p>{competitor.club} · {phaseText(phase.name, language)} · {t("ride")} {ride.rideNumber}/{phase.ridesPerCompetitor}</p></div></div>
+        <div className={remaining <= 10 ? "ride-timer urgent" : "ride-timer"}><span>{t("time")}</span><strong>0:{String(remaining).padStart(2, "0")}</strong></div>
+        <div className="live-total"><span>{t("currentScore")}</span><strong>{score.total}</strong><small>pts</small></div>
         <button className="undo-button" disabled={!history.length} onClick={undo}>↶ <span>UNDO</span></button>
-        <button className="finish-button" onClick={finish}>Avsluta åk ✓</button>
+        <button className="finish-button" onClick={finish}>{t("finishRide")}</button>
       </header>
 
       <div className="scoring-workspace">
         <section className="trick-zone">
           <div className="filter-bar">
-            <div className="filter-scroll">{categories.map((category) => <button key={category} className={filter === category ? "active" : ""} onClick={() => setFilter(category)}>{category}</button>)}</div>
-            {replaceMode && <div className="replace-notice">Välj nytt trick för markerad rad <button onClick={() => setReplaceMode(false)}>Avbryt</button></div>}
+            <div className="filter-scroll">{categories.map((category) => <button key={category} className={filter === category ? "active" : ""} onClick={() => setFilter(category)}>{category === "All" ? t("all") : category}</button>)}</div>
+            {replaceMode && <div className="replace-notice">{t("chooseReplacement")} <button onClick={() => setReplaceMode(false)}>{t("cancel")}</button></div>}
           </div>
 
 
@@ -195,7 +197,7 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
                     const breakdown = registered ? score.events.find((event) => event.eventId === registered.id) : null;
                     const isSelected = registered?.id === selectedEventId;
                     return <button key={direction} className={registered ? (isSelected ? "trick-button registered selected" : "trick-button registered") : "trick-button"} onClick={() => registerTrick(trick, direction)}>
-                      <span>{directionLabel(direction) || "TRICK"}</span><strong>{registered ? breakdown?.total ?? registered.calculatedPoints : scoreForDirection(trick, direction)}</strong><small>{registered ? `✓ ${breakdown?.bonuses.map((bonus) => bonus.name).join(" · ") || "REGISTRERAD"}` : "POÄNG"}</small>
+                      <span>{directionLabel(direction) || t("trick")}</span><strong>{registered ? breakdown?.total ?? registered.calculatedPoints : scoreForDirection(trick, direction)}</strong><small>{registered ? `✓ ${breakdown?.bonuses.map((bonus) => bonus.name).join(" · ") || t("recorded")}` : t("score")}</small>
                     </button>;
                   })}
                 </div>
@@ -206,19 +208,19 @@ export function ScoringPage({ competition, ride, onChange, onFinish, onExit }: P
         </section>
 
         <aside className="event-log">
-          <div className="event-log-head"><div><p className="eyebrow">Live logg</p><h2>Registrerade trick</h2></div><strong>{ride.events.length}</strong></div>
+          <div className="event-log-head"><div><p className="eyebrow">{t("liveLog")}</p><h2>{t("recordedTricks")}</h2></div><strong>{ride.events.length}</strong></div>
           <div className="event-list">
             {score.events.map((event, index) => {
               const source = ride.events.find((item) => item.id === event.eventId)!;
               const hasLink = source.bonuses.some((bonus) => bonus.bonusId === "link" || bonus.bonusId === "local-link");
               return <button key={event.eventId} className={selectedEventId === event.eventId ? "event-row selected" : "event-row"} onClick={() => { setSelectedEventId(event.eventId); setReplaceMode(false); }}>
-                <span className="event-index">{index + 1}</span><div><strong>{event.trickName} {directionLabel(event.direction)}</strong><small>{event.bonuses.length ? `+ ${event.bonuses.map((bonus) => bonus.name).join(" + ")}` : "Grundpoäng"}{hasLink ? " · LINK ↔" : ""}</small></div><b>{event.total}</b>
+                <span className="event-index">{index + 1}</span><div><strong>{event.trickName} {directionLabel(event.direction)}</strong><small>{event.bonuses.length ? `+ ${event.bonuses.map((bonus) => bonus.name).join(" + ")}` : t("basePoints")}{hasLink ? " · LINK ↔" : ""}</small></div><b>{event.total}</b>
               </button>;
             })}
-            {!ride.events.length && <div className="empty-log"><span>+</span><strong>Tryck på första tricket</strong><p>Det visas här direkt. Senaste trycket kan alltid ångras.</p></div>}
+            {!ride.events.length && <div className="empty-log"><span>+</span><strong>{t("pressFirstTrick")}</strong><p>{t("firstTrickHelp")}</p></div>}
           </div>
-          {score.warnings.length > 0 && <div className="score-warnings">{score.warnings.map((warning, index) => <p key={`${warning.code}-${index}`}>! {warning.message}</p>)}</div>}
-          <div className="event-total"><span><small>Grund</small><b>{score.basePoints}</b></span><span><small>Bonus</small><b>+{score.bonusPoints}</b></span><strong><small>TOTAL</small>{score.total}</strong></div>
+          {score.warnings.length > 0 && <div className="score-warnings">{score.warnings.map((warning, index) => <p key={`${warning.code}-${index}`}>! {warningText(warning.code, language, warning.message)}</p>)}</div>}
+          <div className="event-total"><span><small>{t("base")}</small><b>{score.basePoints}</b></span><span><small>{t("bonus")}</small><b>+{score.bonusPoints}</b></span><strong><small>{t("total")}</small>{score.total}</strong></div>
         </aside>
       </div>
     </div>

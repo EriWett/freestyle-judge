@@ -5,18 +5,19 @@ export type RideDirection = "LEFT" | "RIGHT" | "FRONT" | "BACK" | "ONE" | "NONE"
 export type RideStatus = "DRAFT" | "IN_PROGRESS" | "COMPLETE";
 export type CountingMethod = "BEST" | "BEST_TWO" | "ALL";
 export type DuplicatePolicy = "FIRST_PER_DIRECTION" | "ALLOW_REPEAT";
+export interface LocalizedText { en: string; sv: string }
 export interface ScoreTier { maxBaseScore?: number; value: number }
 export type BonusCalculation =
   | { type: "FIXED"; value: number }
   | { type: "TIERED_BASE"; tiers: ScoreTier[] }
   | { type: "BASE_MULTIPLIER"; multiplier: number };
 export interface BonusDefinition {
-  id: string; name: string; description: string; calculation: BonusCalculation;
+  id: string; name: string; description: LocalizedText | string; calculation: BonusCalculation;
   applicableTrickIds: string[]; enabled: boolean; isLink?: boolean;
 }
 export interface TrickDefinition {
   id: string; name: string; shortName: string; baseScore: number;
-  directionScores?: Partial<Record<RideDirection, number>>; description: string;
+  directionScores?: Partial<Record<RideDirection, number>>; description: LocalizedText | string;
   directionType: DirectionType; applicableFeatures: ApplicableFeature[];
   eligibleBonusIds: string[]; category: string; enabled: boolean; sortOrder: number; ruleset: string;
 }

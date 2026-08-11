@@ -2,22 +2,24 @@ import { useState } from "react";
 import type { Competition } from "../domain/models";
 import { directionLabel } from "../domain/models";
 import { calculateClassRankings, calculateRideScore } from "../domain/scoring";
+import { phaseText, useI18n } from "../i18n";
 
 interface Props { competition: Competition }
 
 export function ResultsPage({ competition }: Props) {
+  const { language, t } = useI18n();
   const [openId, setOpenId] = useState<string | null>(null);
   const phase = competition.phases[0];
   const classRankings = calculateClassRankings(competition.competitors, competition.rides, phase);
 
   return (
     <div className="page results-page">
-      <header className="page-header"><div><p className="eyebrow">{phase.name}</p><h1>Resultat per klass</h1><p className="lead">{phase.countingMethod === "BEST" ? "Bästa åket räknas" : phase.countingMethod === "BEST_TWO" ? "De två bästa åken räknas" : "Alla åk räknas"}. Varje klass har en egen ranking. Tryck på en tävlande för full poängfördelning.</p></div><div className="live-pill"><span className="status-light" /> LIVE LOKALT</div></header>
+      <header className="page-header"><div><p className="eyebrow">{phaseText(phase.name, language)}</p><h1>{t("resultsByClass")}</h1><p className="lead">{phase.countingMethod === "BEST" ? t("bestRideCounts") : phase.countingMethod === "BEST_TWO" ? t("bestTwoCount") : t("allRidesCount")}. {t("classRankingLead")}</p></div><div className="live-pill"><span className="status-light" /> {t("liveLocal")}</div></header>
       <div className="class-results-list">
         {classRankings.map((classGroup) => <section className="class-results" key={classGroup.classKey}>
-          <header className="class-results-header"><div><span>Klass</span><h2>{classGroup.className}</h2></div><strong>{classGroup.entries.length} tävlande</strong></header>
+          <header className="class-results-header"><div><span>{t("class")}</span><h2>{classGroup.className}</h2></div><strong>{classGroup.entries.length} {t("registeredCompetitors")}</strong></header>
           <div className="ranking-list">
-            <div className="ranking-header"><span>Plac.</span><span>Tävlande</span><span>Åk</span><span>Räknat</span></div>
+            <div className="ranking-header"><span>{t("place")}</span><span>{t("competitors")}</span><span>{t("rides")}</span><span>{t("counting")}</span></div>
             {classGroup.entries.map(({ competitor, rides, result, rank }) => {
               const open = openId === competitor.id;
               return <article className={open ? "ranking-item open" : "ranking-item"} key={competitor.id}>
@@ -35,9 +37,9 @@ export function ResultsPage({ competition }: Props) {
                     const detail = calculateRideScore(ride, competition.ruleSet);
                     const counts = result.countingRideIds.includes(ride.id);
                     return <section key={ride.id} className={counts ? "ride-detail counts" : "ride-detail"}>
-                      <header><div><span>ÅK {ride.rideNumber}</span>{counts && <b>RÄKNAS</b>}</div><strong>{detail.total} pts</strong></header>
+                      <header><div><span>{t("ride").toUpperCase()} {ride.rideNumber}</span>{counts && <b>{t("counts")}</b>}</div><strong>{detail.total} pts</strong></header>
                       {detail.events.map((event, eventIndex) => <div className="breakdown-row" key={event.eventId}><span>{eventIndex + 1}. {event.trickName} {directionLabel(event.direction)}</span><small>{event.basePoints}{event.bonuses.map((bonus) => ` + ${bonus.name} ${bonus.points}`).join("")}</small><b>{event.total}</b></div>)}
-                      {!detail.events.length && <p>Inga trick registrerade.</p>}
+                      {!detail.events.length && <p>{t("noTricksRecorded")}</p>}
                     </section>;
                   })}
                 </div>}
@@ -45,7 +47,7 @@ export function ResultsPage({ competition }: Props) {
             })}
           </div>
         </section>)}
-        {!classRankings.length && <div className="ranking-list"><div className="empty-state"><strong>Inga tävlande ännu</strong><p>Lägg till startlistan först.</p></div></div>}
+        {!classRankings.length && <div className="ranking-list"><div className="empty-state"><strong>{t("noCompetitors")}</strong><p>{t("addStartListFirst")}</p></div></div>}
       </div>
     </div>
   );

@@ -3,14 +3,15 @@ import type { Competition, CompetitionPhase, CountingMethod, FeatureType } from 
 import { cloneRuleSet, createId } from "../domain/models";
 import { icf2026RuleSet } from "../data/rules/icf-2026";
 import { customLocalRuleSet } from "../data/rules/custom-local";
+import { countingText, useI18n } from "../i18n";
 
 interface Props { onCancel: () => void; onSave: (competition: Competition) => void }
 
-const steps = ["Grunduppgifter", "Tävlingsplats", "Regelverk", "Format"];
-
 export function CompetitionWizard({ onCancel, onSave }: Props) {
+  const { language, t } = useI18n();
+  const steps = [t("wizardDetails"), t("wizardFeature"), t("wizardRules"), t("wizardFormat")];
   const [step, setStep] = useState(0);
-  const [name, setName] = useState("Ny freestyletävling");
+  const [name, setName] = useState(() => t("newCompetitionName"));
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [location, setLocation] = useState("");
   const [feature, setFeature] = useState<FeatureType>("HOLE");
@@ -27,7 +28,7 @@ export function CompetitionWizard({ onCancel, onSave }: Props) {
   const updatePhase = (index: number, patch: Partial<CompetitionPhase>) => setPhases((current) => current.map((phase, phaseIndex) => phaseIndex === index ? { ...phase, ...patch } : phase));
   const addPhase = () => {
     const number = phases.length + 1;
-    setPhases((current) => [...current, { id: createId("phase"), name: `Fas ${number}`, ridesPerCompetitor: 3, rideDurationSeconds: 45, countingMethod: "BEST_TWO", advancingCompetitors: 5, startOrder: [] }]);
+    setPhases((current) => [...current, { id: createId("phase"), name: `${language === "sv" ? "Fas" : "Phase"} ${number}`, ridesPerCompetitor: 3, rideDurationSeconds: 45, countingMethod: "BEST_TWO", advancingCompetitors: 5, startOrder: [] }]);
   };
   const finish = () => {
     const id = createId("competition");
@@ -44,45 +45,45 @@ export function CompetitionWizard({ onCancel, onSave }: Props) {
 
   return (
     <div className="page wizard-page">
-      <header className="wizard-top"><button className="button ghost" onClick={onCancel}>← Avbryt</button><div><p className="eyebrow">Ny tävling</p><h1>{steps[step]}</h1></div><span>Steg {step + 1} / 4</span></header>
+      <header className="wizard-top"><button className="button ghost" onClick={onCancel}>← {t("cancel")}</button><div><p className="eyebrow">{t("newCompetition")}</p><h1>{steps[step]}</h1></div><span>{t("step", { current: step + 1 })}</span></header>
       <div className="stepper">{steps.map((label, index) => <div key={label} className={index <= step ? "done" : ""}><span>{index + 1}</span><small>{label}</small></div>)}</div>
 
       <section className="wizard-card">
         {step === 0 && <div className="form-grid">
-          <label className="field span-2">Tävlingsnamn<input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
-          <label className="field">Datum<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
-          <label className="field">Plats<input value={location} placeholder="Ex. Forsen, Falun" onChange={(event) => setLocation(event.target.value)} /></label>
+          <label className="field span-2">{t("competitionName")}<input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label className="field">{t("date")}<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
+          <label className="field">{t("location")}<input value={location} placeholder={t("locationPlaceholder")} onChange={(event) => setLocation(event.target.value)} /></label>
         </div>}
 
         {step === 1 && <div className="choice-grid feature-choices">
           {([[
-            "WAVE", "Wave", "Trick på våg eller green water", "↝"
-          ], ["HOLE", "Hole / vals", "Vertikala trick i en vals", "◉"], ["CUSTOM", "Custom", "Egen typ av tävlingsfeature", "◇"]] as const).map(([id, title, text, icon]) => (
-            <button key={id} className={feature === id ? "choice-card selected" : "choice-card"} onClick={() => setFeature(id)}><span className="choice-icon">{icon}</span><strong>{title}</strong><small>{text}</small><b>{feature === id ? "✓ Vald" : "Välj"}</b></button>
+            "WAVE", "Wave", t("waveHelp"), "↝"
+          ], ["HOLE", language === "sv" ? "Hole / vals" : "Hole", t("holeHelp"), "◉"], ["CUSTOM", "Custom", t("customHelp"), "◇"]] as const).map(([id, title, text, icon]) => (
+            <button key={id} className={feature === id ? "choice-card selected" : "choice-card"} onClick={() => setFeature(id)}><span className="choice-icon">{icon}</span><strong>{title}</strong><small>{text}</small><b>{feature === id ? t("chosen") : t("choose")}</b></button>
           ))}
         </div>}
 
         {step === 2 && <div className="choice-grid ruleset-choices">
-          <button className={ruleId === "icf-2026" ? "choice-card selected" : "choice-card"} onClick={() => chooseRule("icf-2026")}><span className="choice-kicker">OFFICIELL</span><strong>ICF 2026</strong><small>Verifierade grundvärden, bonusnivåer och 45-sekundersformat från ICF-appendixen.</small><b>{ruleId === "icf-2026" ? "✓ Vald" : "Välj"}</b></button>
-          <button className={ruleId === "custom-local" ? "choice-card selected" : "choice-card"} onClick={() => chooseRule("custom-local")}><span className="choice-kicker">FLEXIBEL</span><strong>Custom / Lokal</strong><small>Enkel startprofil för klubb, nybörjare och lekfulla format. Allt kan ändras.</small><b>{ruleId === "custom-local" ? "✓ Vald" : "Välj"}</b></button>
+          <button className={ruleId === "icf-2026" ? "choice-card selected" : "choice-card"} onClick={() => chooseRule("icf-2026")}><span className="choice-kicker">{t("official")}</span><strong>ICF 2026</strong><small>{t("icfRulesHelp")}</small><b>{ruleId === "icf-2026" ? t("chosen") : t("choose")}</b></button>
+          <button className={ruleId === "custom-local" ? "choice-card selected" : "choice-card"} onClick={() => chooseRule("custom-local")}><span className="choice-kicker">{t("flexible")}</span><strong>{language === "sv" ? "Custom / Lokal" : "Custom / Local"}</strong><small>{t("customRulesHelp")}</small><b>{ruleId === "custom-local" ? t("chosen") : t("choose")}</b></button>
         </div>}
 
         {step === 3 && <div className="format-editor">
-          <div className="format-intro"><div><h2>Tävlingsfaser</h2><p>Ändra fritt. För ett enkelt format behåller du bara en fas och väljer hur många åk som räknas.</p></div><button className="button secondary" onClick={addPhase}>+ Lägg till fas</button></div>
+          <div className="format-intro"><div><h2>{t("competitionPhases")}</h2><p>{t("phasesHelp")}</p></div><button className="button secondary" onClick={addPhase}>{t("addPhase")}</button></div>
           {phases.map((phase, index) => (
             <div className="phase-row" key={phase.id}>
-              <label className="field">Namn<input value={phase.name} onChange={(event) => updatePhase(index, { name: event.target.value })} /></label>
-              <label className="field">Antal åk<input type="number" min="1" max="10" value={phase.ridesPerCompetitor} onChange={(event) => updatePhase(index, { ridesPerCompetitor: Number(event.target.value) })} /></label>
-              <label className="field">Åktid (sek)<input type="number" min="10" max="180" value={phase.rideDurationSeconds} onChange={(event) => updatePhase(index, { rideDurationSeconds: Number(event.target.value) })} /></label>
-              <label className="field">Räknas<select value={phase.countingMethod} onChange={(event) => updatePhase(index, { countingMethod: event.target.value as CountingMethod })}><option value="BEST">Bästa åket</option><option value="BEST_TWO">Två bästa</option><option value="ALL">Alla åk</option></select></label>
-              <label className="field">Går vidare<input type="number" min="0" value={phase.advancingCompetitors} onChange={(event) => updatePhase(index, { advancingCompetitors: Number(event.target.value) })} /></label>
-              {phases.length > 1 && <button className="icon-button danger" aria-label={`Ta bort ${phase.name}`} onClick={() => setPhases((current) => current.filter((_, phaseIndex) => phaseIndex !== index))}>×</button>}
+              <label className="field">{t("phaseName")}<input value={phase.name} onChange={(event) => updatePhase(index, { name: event.target.value })} /></label>
+              <label className="field">{t("rideCount")}<input type="number" min="1" max="10" value={phase.ridesPerCompetitor} onChange={(event) => updatePhase(index, { ridesPerCompetitor: Number(event.target.value) })} /></label>
+              <label className="field">{t("rideTimeSeconds")}<input type="number" min="10" max="180" value={phase.rideDurationSeconds} onChange={(event) => updatePhase(index, { rideDurationSeconds: Number(event.target.value) })} /></label>
+              <label className="field">{t("scoringMethod")}<select value={phase.countingMethod} onChange={(event) => updatePhase(index, { countingMethod: event.target.value as CountingMethod })}><option value="BEST">{countingText("BEST", language)}</option><option value="BEST_TWO">{countingText("BEST_TWO", language)}</option><option value="ALL">{countingText("ALL", language)}</option></select></label>
+              <label className="field">{t("advancing")}<input type="number" min="0" value={phase.advancingCompetitors} onChange={(event) => updatePhase(index, { advancingCompetitors: Number(event.target.value) })} /></label>
+              {phases.length > 1 && <button className="icon-button danger" aria-label={t("removePhase", { name: phase.name })} onClick={() => setPhases((current) => current.filter((_, phaseIndex) => phaseIndex !== index))}>×</button>}
             </div>
           ))}
         </div>}
       </section>
 
-      <footer className="wizard-footer"><button className="button secondary" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>← Tillbaka</button>{step < 3 ? <button className="button primary" disabled={!canContinue} onClick={() => setStep((current) => current + 1)}>Fortsätt →</button> : <button className="button primary" disabled={!phases.length} onClick={finish}>Skapa tävling ✓</button>}</footer>
+      <footer className="wizard-footer"><button className="button secondary" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>{t("back")}</button>{step < 3 ? <button className="button primary" disabled={!canContinue} onClick={() => setStep((current) => current + 1)}>{t("continue")}</button> : <button className="button primary" disabled={!phases.length} onClick={finish}>{t("createCompetition")}</button>}</footer>
     </div>
   );
 }

@@ -1,15 +1,15 @@
 import type { BonusDefinition, ScoringRuleSet, TrickDefinition } from "../../domain/models";
 
 const bonuses: BonusDefinition[] = [
-  { id: "local-clean", name: "Clean", description: "Tydligt och kontrollerat utförande.", calculation: { type: "FIXED", value: 10 }, applicableTrickIds: ["*"], enabled: true },
-  { id: "local-air", name: "Air", description: "Båten lämnar vattnet.", calculation: { type: "FIXED", value: 20 }, applicableTrickIds: ["*"], enabled: true },
-  { id: "local-style", name: "Style", description: "Extra stil eller svårighet.", calculation: { type: "FIXED", value: 15 }, applicableTrickIds: ["*"], enabled: true },
-  { id: "local-link", name: "Link", description: "Två trick sitter ihop utan paus.", calculation: { type: "FIXED", value: 10 }, applicableTrickIds: ["*"], enabled: true, isLink: true }
+  { id: "local-clean", name: "Clean", description: { en: "A clear and controlled execution.", sv: "Tydligt och kontrollerat utförande." }, calculation: { type: "FIXED", value: 10 }, applicableTrickIds: ["*"], enabled: true },
+  { id: "local-air", name: "Air", description: { en: "The boat leaves the water.", sv: "Båten lämnar vattnet." }, calculation: { type: "FIXED", value: 20 }, applicableTrickIds: ["*"], enabled: true },
+  { id: "local-style", name: "Style", description: { en: "Additional style or difficulty.", sv: "Extra stil eller svårighet." }, calculation: { type: "FIXED", value: 15 }, applicableTrickIds: ["*"], enabled: true },
+  { id: "local-link", name: "Link", description: { en: "Two tricks connect without a pause.", sv: "Två trick sitter ihop utan paus." }, calculation: { type: "FIXED", value: 10 }, applicableTrickIds: ["*"], enabled: true, isLink: true }
 ];
 
 function trick(id: string, name: string, score: number, directionType: TrickDefinition["directionType"], feature: TrickDefinition["applicableFeatures"], category: string, sortOrder: number): TrickDefinition {
   return {
-    id, name, shortName: name, baseScore: score, description: "Fritt redigerbart lokalt trick.",
+    id, name, shortName: name, baseScore: score, description: { en: "A freely editable local trick.", sv: "Fritt redigerbart lokalt trick." },
     directionType, applicableFeatures: feature, eligibleBonusIds: bonuses.map((bonus) => bonus.id),
     category, enabled: true, sortOrder, ruleset: "custom-local"
   };
@@ -17,7 +17,7 @@ function trick(id: string, name: string, score: number, directionType: TrickDefi
 
 export const customLocalRuleSet: ScoringRuleSet = {
   id: "custom-local",
-  name: "Custom / Lokal",
+  name: "Custom / Local",
   version: "1.0",
   trickDefinitions: [
     trick("local-spin", "Spin", 10, "LEFT_RIGHT", ["BOTH"], "Basics", 0),

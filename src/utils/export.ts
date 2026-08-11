@@ -1,4 +1,4 @@
-import type { Competition } from "../domain/models";
+import { createId, type BonusDefinition, type Competition, type ScoringRuleSet, type TrickDefinition } from "../domain/models";
 import { calculateClassRankings } from "../domain/scoring";
 
 function download(contents: string, filename: string, type: string): void {
@@ -12,6 +12,15 @@ function download(contents: string, filename: string, type: string): void {
 
 export function exportCompetitionJson(competition: Competition): void {
   download(JSON.stringify({ format: "freestyle-judge", version: 1, competition }, null, 2), `${competition.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.json`, "application/json");
+}
+
+/** A portable, competition-independent list of editable tricks and bonuses. */
+export function exportTrickListJson(ruleSet: ScoringRuleSet, competitionName: string): void {
+  download(
+    JSON.stringify({ format: "freestyle-judge-trick-list", version: 1, ruleSet: structuredClone(ruleSet) }, null, 2),
+    `${competitionName.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-trick-list.json`,
+    "application/json"
+  );
 }
 
 export function exportResultsCsv(competition: Competition): void {
@@ -32,7 +41,37 @@ export async function readCompetitionFile(file: File): Promise<Competition> {
     : parsed;
   const competition = wrapped as Partial<Competition> | null;
   if (!competition?.id || !Array.isArray(competition.competitors) || !Array.isArray(competition.rides)) {
-    throw new Error("Filen innehåller inte en giltig Freestyle Judge-tävling.");
+    throw new Error("Invalid Freestyle Judge competition file.");
   }
   return { ...(competition as Competition), id: `${competition.id}-import-${Date.now().toString(36)}`, updatedAt: new Date().toISOString() };
+}
+
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Reads a portable list and gives every definition new ids to avoid collisions. */
+export async function readTrickListFile(file: File, targetRuleSetId: string): Promise<Pick<ScoringRuleSet, "trickDefinitions" | "bonusDefinitions">> {
+  const parsed: unknown = JSON.parse(await file.text());
+  if (!isRecord(parsed) || parsed.format !== "freestyle-judge-trick-list" || !isRecord(parsed.ruleSet)) throw new Error("Invalid trick list.");
+  const sourceTricks = parsed.ruleSet.trickDefinitions;
+  const sourceBonuses = parsed.ruleSet.bonusDefinitions;
+  if (!Array.isArray(sourceTricks) || !Array.isArray(sourceBonuses)) throw new Error("Invalid trick list.");
+  const bonusIds = new Map<string, string>();
+  const bonusDefinitions: BonusDefinition[] = sourceBonuses.map((raw) => {
+    if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.name !== "string" || !isRecord(raw.calculation) || typeof raw.calculation.type !== "string") throw new Error("Invalid bonus definition.");
+    const id = createId("bonus");
+    bonusIds.set(raw.id, id);
+    return { ...(raw as unknown as BonusDefinition), id, name: raw.name.trim(), enabled: raw.enabled !== false };
+  });
+  const validDirections = new Set(["LEFT_RIGHT", "FRONT_BACK", "ONE_DIRECTION", "NONE"]);
+  const validFeatures = new Set(["WAVE", "HOLE", "CUSTOM", "BOTH"]);
+  const trickDefinitions: TrickDefinition[] = sourceTricks.map((raw, index) => {
+    if (!isRecord(raw) || typeof raw.name !== "string" || !raw.name.trim() || typeof raw.baseScore !== "number" || !validDirections.has(raw.directionType as string) || !Array.isArray(raw.applicableFeatures) || !(raw.applicableFeatures as unknown[]).every((feature) => typeof feature === "string" && validFeatures.has(feature))) throw new Error("Invalid trick definition.");
+    const eligibleBonusIds = Array.isArray(raw.eligibleBonusIds) ? raw.eligibleBonusIds.filter((id): id is string => typeof id === "string" && bonusIds.has(id)).map((id) => bonusIds.get(id)!) : [];
+    return { ...(raw as unknown as TrickDefinition), id: createId("trick"), name: raw.name.trim(), shortName: typeof raw.shortName === "string" && raw.shortName.trim() ? raw.shortName.trim() : raw.name.trim(), eligibleBonusIds, sortOrder: index, ruleset: targetRuleSetId, enabled: raw.enabled !== false };
+  });
+  if (!trickDefinitions.length) throw new Error("A trick list must contain at least one trick.");
+  return { trickDefinitions, bonusDefinitions };
 }
