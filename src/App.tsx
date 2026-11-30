@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Shell, type View } from "./components/Shell";
 import type { AppState, Competition, Ride } from "./domain/models";
 import { createDemoCompetition } from "./data/demo";
-import { loadAppState, saveAppState } from "./storage/competitionStore";
+import { loadAppState, recoverAppState, saveAppState, SaveConflict, type SaveResult } from "./storage/competitionStore";
 import { DashboardPage } from "./pages/DashboardPage";
 import { CompetitionWizard } from "./pages/CompetitionWizard";
 import { CompetitorsPage } from "./pages/CompetitorsPage";
@@ -10,7 +10,7 @@ import { ScoringPage } from "./pages/ScoringPage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { RulesPage } from "./pages/RulesPage";
 import { TrickLibraryPage } from "./pages/TrickLibraryPage";
-import { useI18n } from "./i18n";
+import { phaseText, useI18n, type MessageKey } from "./i18n";
 import { icf2026RuleSet } from "./data/rules/icf-2026";
 import { customLocalRuleSet } from "./data/rules/custom-local";
 
@@ -37,25 +37,77 @@ const initialState = (): AppState => {
   return { competitions: [demo], activeCompetitionId: demo.id };
 };
 
+type SaveStatus = SaveResult | "saving" | "error" | "conflict" | "recoveryError";
+
+const saveMessages: Record<SaveStatus, MessageKey> = {
+  saved: "saveComplete", indexeddb: "savePrimaryOnly", local: "saveFallbackOnly",
+  saving: "savePending", error: "saveFailed", conflict: "saveConflict", recoveryError: "recoveryFailed"
+};
+
 export default function App() {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const [state, setState] = useState<AppState | null>(null);
   const [view, setView] = useState<View>("dashboard");
   const [scoringRideId, setScoringRideId] = useState<string | null>(null);
-  const hydrated = useRef(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [saveAttempt, setSaveAttempt] = useState(0);
+  const [recovering, setRecovering] = useState(false);
+  const savedState = useRef<AppState | null>(null);
 
   useEffect(() => {
+    let active = true;
     loadAppState().then((stored) => {
-      setState(withCurrentLocalizedDescriptions(stored?.competitions?.length ? stored : initialState()));
-      hydrated.current = true;
+      if (!active) return;
+      const loaded = withCurrentLocalizedDescriptions(stored ?? initialState());
+      if (stored) savedState.current = loaded;
+      setState(loaded);
+    }).catch(() => {
+      if (active) setLoadError(true);
     });
-  }, []);
+    return () => { active = false; };
+  }, [loadAttempt]);
 
   useEffect(() => {
-    if (!state || !hydrated.current) return;
-    const handle = window.setTimeout(() => void saveAppState(state), 120);
-    return () => window.clearTimeout(handle);
-  }, [state]);
+    if (!state || state === savedState.current) return;
+    let active = true;
+    setSaveStatus("saving");
+    saveAppState(state).then((result) => {
+      if (!active) return;
+      savedState.current = state;
+      setSaveStatus(result);
+    }).catch((error: unknown) => {
+      if (active) setSaveStatus(error instanceof SaveConflict ? "conflict" : "error");
+    });
+    return () => { active = false; };
+  }, [state, saveAttempt]);
+
+  useEffect(() => {
+    if (!state || state === savedState.current) return;
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnUnsaved);
+    return () => window.removeEventListener("beforeunload", warnUnsaved);
+  }, [state, saveStatus]);
+
+  async function keepConflictCopy() {
+    if (!state || recovering) return;
+    setRecovering(true);
+    try {
+      const result = await recoverAppState(state, savedState.current, t("conflictCopySuffix"));
+      savedState.current = result.state;
+      setState(result.state);
+      setSaveStatus(result.status);
+      setView("dashboard");
+    } catch {
+      setSaveStatus("recoveryError");
+    } finally {
+      setRecovering(false);
+    }
+  }
 
   const competition = useMemo(() => {
     if (!state) return null;
@@ -105,9 +157,18 @@ export default function App() {
     setView("dashboard");
   };
 
-  if (!state) return <div className="splash"><div className="splash-mark">FJ</div><strong>Freestyle Judge</strong><span>{t("loading")}</span></div>;
+  if (recovering) return <div className="splash" role="status">{t("savePending")}</div>;
+  if (!state) return <div className="splash">
+    <div className="splash-mark">FJ</div><strong>Freestyle Judge</strong>
+    {loadError ? <>
+      <span role="alert">{t("loadFailed")}</span>
+      <button className="button secondary" onClick={() => { setLoadError(false); setLoadAttempt((attempt) => attempt + 1); }}>{t("retryLoad")}</button>
+    </> : <span>{t("loading")}</span>}
+  </div>;
 
-  const scoringRide = competition?.rides.find((ride) => ride.id === scoringRideId) ?? null;
+  const conflict = saveStatus === "conflict" || saveStatus === "recoveryError";
+  const saveFailed = saveStatus === "error" || conflict;
+  const scoringRide = competition?.rides.find((ride) => ride.id === scoringRideId && ride.phaseId === competition.phases[0]?.id) ?? null;
   return (
     <Shell
       state={state}
@@ -117,6 +178,13 @@ export default function App() {
       onSelectCompetition={selectCompetition}
       onNewCompetition={() => setView("wizard")}
     >
+      <div className={saveFailed ? "save-status error" : "save-status"}>
+        <span role={saveFailed ? "alert" : "status"}>{t(saveMessages[saveStatus])}</span>
+        {saveStatus === "error" && <button className="mini-button" onClick={() => setSaveAttempt((attempt) => attempt + 1)}>{t("retrySave")}</button>}
+        {conflict && <button className="mini-button" onClick={() => void keepConflictCopy()}>{t("keepConflictCopy")}</button>}
+      </div>
+      {competition && competition.phases.length > 1 && view !== "wizard" &&
+        <p className="phase-scope">{t("singlePhaseNotice", { phase: phaseText(competition.phases[0].name, language) })}</p>}
       {view === "wizard" && <CompetitionWizard onCancel={() => setView("dashboard")} onSave={addCompetition} />}
       {competition && view === "dashboard" && (
         <DashboardPage competition={competition} onUpdate={updateCompetition} onNavigate={setView} onStartRide={startScoring} onImport={importCompetition} onDelete={deleteCompetition} />

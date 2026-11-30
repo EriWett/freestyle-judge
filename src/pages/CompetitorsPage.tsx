@@ -68,7 +68,7 @@ export function CompetitorsPage({ competition, onUpdate }: Props) {
       <section className="competitor-list">
         <div className="list-header"><span>{t("order")}</span><span>{t("start")}</span><span>{t("competitors")}</span><span>{t("class")}</span><span>{t("rides")}</span><span>{t("actions")}</span></div>
         {competitors.map((competitor, index) => {
-          const rideCount = competition.rides.filter((ride) => ride.competitorId === competitor.id && ride.status === "COMPLETE").length;
+          const rideCount = competition.rides.filter((ride) => ride.phaseId === competition.phases[0].id && ride.competitorId === competitor.id && ride.status === "COMPLETE").length;
           if (editingId === competitor.id && edit) {
             return <div className="competitor-row editing" key={competitor.id}>
               <span className="order-number">{index + 1}</span>

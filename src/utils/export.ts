@@ -23,15 +23,18 @@ export function exportTrickListJson(ruleSet: ScoringRuleSet, competitionName: st
   );
 }
 
-export function exportResultsCsv(competition: Competition): void {
+export function createResultsCsv(competition: Competition): string {
   const phase = competition.phases[0];
   const rows = calculateClassRankings(competition.competitors, competition.rides, phase).flatMap((classGroup) => classGroup.entries.map(({ competitor, rides, result, rank }) => {
     const orderedRides = rides.slice().sort((a, b) => a.rideNumber - b.rideNumber);
     return [classGroup.className, rank, competitor.startNumber, competitor.name, competitor.club, ...Array.from({ length: phase.ridesPerCompetitor }, (_, index) => orderedRides.find((ride) => ride.rideNumber === index + 1)?.calculatedScore ?? ""), result.total];
   }));
   const header = ["Category", "Rank", "Start number", "Name", "Club", ...Array.from({ length: phase.ridesPerCompetitor }, (_, index) => `Ride ${index + 1}`), "Counting score"];
-  const csv = [header, ...rows].map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
-  download(csv, `${competition.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-results.csv`, "text/csv;charset=utf-8");
+  return [header, ...rows].map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+}
+
+export function exportResultsCsv(competition: Competition): void {
+  download(createResultsCsv(competition), `${competition.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-results.csv`, "text/csv;charset=utf-8");
 }
 
 export async function readCompetitionFile(file: File): Promise<Competition> {
@@ -40,7 +43,8 @@ export async function readCompetitionFile(file: File): Promise<Competition> {
     ? (parsed as { competition?: unknown }).competition
     : parsed;
   const competition = wrapped as Partial<Competition> | null;
-  if (!competition?.id || !Array.isArray(competition.competitors) || !Array.isArray(competition.rides)) {
+  if (!competition?.id || !Array.isArray(competition.competitors) || !Array.isArray(competition.rides) ||
+      !Array.isArray(competition.phases) || !competition.phases.length) {
     throw new Error("Invalid Freestyle Judge competition file.");
   }
   return { ...(competition as Competition), id: `${competition.id}-import-${Date.now().toString(36)}`, updatedAt: new Date().toISOString() };

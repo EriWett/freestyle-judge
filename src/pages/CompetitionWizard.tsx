@@ -17,20 +17,21 @@ export function CompetitionWizard({ onCancel, onSave }: Props) {
   const [feature, setFeature] = useState<FeatureType>("HOLE");
   const [ruleId, setRuleId] = useState<"icf-2026" | "custom-local">("icf-2026");
   const chosenRule = ruleId === "icf-2026" ? icf2026RuleSet : customLocalRuleSet;
-  const [phases, setPhases] = useState<CompetitionPhase[]>(structuredClone(icf2026RuleSet.competitionDefaults.phases));
+  const [phase, setPhase] = useState<CompetitionPhase>(() => ({ ...icf2026RuleSet.competitionDefaults.phases[0], advancingCompetitors: 0 }));
+  const validPhase = Boolean(phase.name.trim())
+    && Number.isInteger(phase.ridesPerCompetitor) && phase.ridesPerCompetitor >= 1 && phase.ridesPerCompetitor <= 10
+    && Number.isInteger(phase.rideDurationSeconds) && phase.rideDurationSeconds >= 10 && phase.rideDurationSeconds <= 180;
 
   const canContinue = useMemo(() => step !== 0 || Boolean(name.trim() && date && location.trim()), [step, name, date, location]);
   const chooseRule = (id: "icf-2026" | "custom-local") => {
     const rule = id === "icf-2026" ? icf2026RuleSet : customLocalRuleSet;
     setRuleId(id);
-    setPhases(structuredClone(rule.competitionDefaults.phases));
+    setPhase({ ...rule.competitionDefaults.phases[0], advancingCompetitors: 0 });
   };
-  const updatePhase = (index: number, patch: Partial<CompetitionPhase>) => setPhases((current) => current.map((phase, phaseIndex) => phaseIndex === index ? { ...phase, ...patch } : phase));
-  const addPhase = () => {
-    const number = phases.length + 1;
-    setPhases((current) => [...current, { id: createId("phase"), name: `${language === "sv" ? "Fas" : "Phase"} ${number}`, ridesPerCompetitor: 3, rideDurationSeconds: 45, countingMethod: "BEST_TWO", advancingCompetitors: 5, startOrder: [] }]);
-  };
+  const updatePhase = (patch: Partial<CompetitionPhase>) => setPhase((current) => ({ ...current, ...patch }));
   const finish = () => {
+    if (!validPhase) return;
+    const phases = [{ ...phase, name: phase.name.trim() }];
     const id = createId("competition");
     const now = new Date().toISOString();
     const ruleSet = cloneRuleSet(chosenRule, `${id}-rules`);
@@ -69,21 +70,17 @@ export function CompetitionWizard({ onCancel, onSave }: Props) {
         </div>}
 
         {step === 3 && <div className="format-editor">
-          <div className="format-intro"><div><h2>{t("competitionPhases")}</h2><p>{t("phasesHelp")}</p></div><button className="button secondary" onClick={addPhase}>{t("addPhase")}</button></div>
-          {phases.map((phase, index) => (
-            <div className="phase-row" key={phase.id}>
-              <label className="field">{t("phaseName")}<input value={phase.name} onChange={(event) => updatePhase(index, { name: event.target.value })} /></label>
-              <label className="field">{t("rideCount")}<input type="number" min="1" max="10" value={phase.ridesPerCompetitor} onChange={(event) => updatePhase(index, { ridesPerCompetitor: Number(event.target.value) })} /></label>
-              <label className="field">{t("rideTimeSeconds")}<input type="number" min="10" max="180" value={phase.rideDurationSeconds} onChange={(event) => updatePhase(index, { rideDurationSeconds: Number(event.target.value) })} /></label>
-              <label className="field">{t("scoringMethod")}<select value={phase.countingMethod} onChange={(event) => updatePhase(index, { countingMethod: event.target.value as CountingMethod })}><option value="BEST">{countingText("BEST", language)}</option><option value="BEST_TWO">{countingText("BEST_TWO", language)}</option><option value="ALL">{countingText("ALL", language)}</option></select></label>
-              <label className="field">{t("advancing")}<input type="number" min="0" value={phase.advancingCompetitors} onChange={(event) => updatePhase(index, { advancingCompetitors: Number(event.target.value) })} /></label>
-              {phases.length > 1 && <button className="icon-button danger" aria-label={t("removePhase", { name: phase.name })} onClick={() => setPhases((current) => current.filter((_, phaseIndex) => phaseIndex !== index))}>×</button>}
-            </div>
-          ))}
+          <div className="format-intro"><div><h2>{t("competitionPhases")}</h2><p>{t("phasesHelp")}</p></div></div>
+          <div className="phase-row">
+            <label className="field">{t("phaseName")}<input value={phase.name} onChange={(event) => updatePhase({ name: event.target.value })} /></label>
+            <label className="field">{t("rideCount")}<input type="number" min="1" max="10" value={phase.ridesPerCompetitor} onChange={(event) => updatePhase({ ridesPerCompetitor: Number(event.target.value) })} /></label>
+            <label className="field">{t("rideTimeSeconds")}<input type="number" min="10" max="180" value={phase.rideDurationSeconds} onChange={(event) => updatePhase({ rideDurationSeconds: Number(event.target.value) })} /></label>
+            <label className="field">{t("scoringMethod")}<select value={phase.countingMethod} onChange={(event) => updatePhase({ countingMethod: event.target.value as CountingMethod })}><option value="BEST">{countingText("BEST", language)}</option><option value="BEST_TWO">{countingText("BEST_TWO", language)}</option><option value="ALL">{countingText("ALL", language)}</option></select></label>
+          </div>
         </div>}
       </section>
 
-      <footer className="wizard-footer"><button className="button secondary" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>{t("back")}</button>{step < 3 ? <button className="button primary" disabled={!canContinue} onClick={() => setStep((current) => current + 1)}>{t("continue")}</button> : <button className="button primary" disabled={!phases.length} onClick={finish}>{t("createCompetition")}</button>}</footer>
+      <footer className="wizard-footer"><button className="button secondary" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}>{t("back")}</button>{step < 3 ? <button className="button primary" disabled={!canContinue} onClick={() => setStep((current) => current + 1)}>{t("continue")}</button> : <button className="button primary" disabled={!validPhase} onClick={finish}>{t("createCompetition")}</button>}</footer>
     </div>
   );
 }

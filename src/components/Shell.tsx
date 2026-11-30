@@ -47,7 +47,6 @@ export function Shell({ state, competition, view, onNavigate, onSelectCompetitio
           </nav>
           <div className="sidebar-spacer" />
           <LanguageToggle />
-          <div className="offline-note"><span className="status-light" /> {t("storedOnDevice")}</div>
           <button className="button secondary full" onClick={onNewCompetition}>+ {t("newCompetition")}</button>
         </aside>
       )}

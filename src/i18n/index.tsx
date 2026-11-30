@@ -7,9 +7,19 @@ const STORAGE_KEY = "freestyle-judge-language";
 
 const en = {
   loading: "Loading local competition data…",
+  loadFailed: "Could not read local competition data. Check browser storage and try again.",
+  retryLoad: "Retry loading", retrySave: "Retry saving",
+  savePending: "Saving on this device…", saveComplete: "Saved on this device",
+  savePrimaryOnly: "Saved in IndexedDB. Browser backup unavailable.",
+  saveFallbackOnly: "Saved in browser backup. IndexedDB unavailable.",
+  saveFailed: "Save failed. Keep this page open and retry, or export the competition as JSON from Overview.",
+  saveConflict: "Save paused. Another tab saved changes. Keep this tab open and save your changes as a competition copy.",
+  recoveryFailed: "Could not save your competition copy. Keep this tab open and try again.",
+  keepConflictCopy: "Save competition copy", conflictCopySuffix: "(tab copy)",
+  singlePhaseNotice: "Judging, results and CSV use the first phase ({phase}). All phases are included in the JSON export.",
   dashboard: "Dashboard", competitors: "Competitors", results: "Results", rules: "Tricks & bonuses", guides: "Trick guide",
   activeCompetition: "Active competition", mainNavigation: "Main navigation", mobileNavigation: "Mobile navigation",
-  storedOnDevice: "Saved on this device", newCompetition: "New competition", newShort: "+ New", goDashboard: "Go to dashboard",
+  newCompetition: "New competition", newShort: "+ New", goDashboard: "Go to dashboard",
   language: "Language", english: "English", swedish: "Svenska",
   deleteCompetitionConfirm: "Delete {name}? This action cannot be undone.",
   competitionHub: "Competition hub", exportJson: "Export JSON", resultsCsv: "Results CSV", import: "Import",
@@ -42,9 +52,9 @@ const en = {
   official: "OFFICIAL", flexible: "FLEXIBLE", chosen: "✓ Selected", choose: "Select",
   icfRulesHelp: "Official base values, bonus tiers and competition defaults from the ICF 2026 appendices.",
   customRulesHelp: "A simple profile for clubs, beginners and playful formats. Everything can be edited.",
-  competitionPhases: "Competition phases", phasesHelp: "Edit freely. For a simple format, keep one phase and choose how many rides count.",
-  addPhase: "+ Add phase", phaseName: "Name", rideCount: "Number of rides", rideTimeSeconds: "Ride time (sec)",
-  scoringMethod: "Counting method", advancing: "Advance", removePhase: "Remove {name}", back: "← Back", continue: "Continue →", createCompetition: "Create competition ✓",
+  competitionPhases: "Competition phase", phasesHelp: "A new competition has one judging and ranking phase.",
+  phaseName: "Name", rideCount: "Number of rides", rideTimeSeconds: "Ride time (sec)",
+  scoringMethod: "Counting method", back: "← Back", continue: "Continue →", createCompetition: "Create competition ✓",
   competitionCopy: "Competition-specific copy", rulesLead: "Changes apply only to {name}. The original profile is not changed.",
   resetIcf: "Reset ICF defaults", resetIcfConfirm: "Reset ICF 2026 tricks and bonuses to their defaults for this competition?",
   trickMatrix: "Trick matrix", tricks: "tricks", newTrick: "New trick", baseScore: "Base score", feature: "Feature", group: "Group",
@@ -66,9 +76,19 @@ const en = {
 
 const sv: Record<keyof typeof en, string> = {
   loading: "Laddar lokal tävlingsdata…",
+  loadFailed: "Kunde inte läsa lokal tävlingsdata. Kontrollera webbläsarens lagring och försök igen.",
+  retryLoad: "Försök läsa igen", retrySave: "Försök spara igen",
+  savePending: "Sparar på enheten…", saveComplete: "Sparat på enheten",
+  savePrimaryOnly: "Sparat i IndexedDB. Webbläsarens reservlagring är otillgänglig.",
+  saveFallbackOnly: "Sparat i webbläsarens reservlagring. IndexedDB är otillgängligt.",
+  saveFailed: "Sparandet misslyckades. Behåll sidan öppen och försök igen, eller exportera tävlingen som JSON från Översikt.",
+  saveConflict: "Sparandet pausades. En annan flik har sparat ändringar. Behåll fliken öppen och spara dina ändringar som en tävlingskopia.",
+  recoveryFailed: "Tävlingskopian kunde inte sparas. Behåll fliken öppen och försök igen.",
+  keepConflictCopy: "Spara tävlingskopia", conflictCopySuffix: "(flikkopia)",
+  singlePhaseNotice: "Domarläge, resultat och CSV använder första fasen ({phase}). JSON-exporten innehåller alla faser.",
   dashboard: "Översikt", competitors: "Tävlande", results: "Resultat", rules: "Trick & bonus", guides: "Trickguide",
   activeCompetition: "Aktiv tävling", mainNavigation: "Huvudnavigering", mobileNavigation: "Mobil navigering",
-  storedOnDevice: "Sparas på enheten", newCompetition: "Ny tävling", newShort: "+ Ny", goDashboard: "Gå till översikten",
+  newCompetition: "Ny tävling", newShort: "+ Ny", goDashboard: "Gå till översikten",
   language: "Språk", english: "English", swedish: "Svenska",
   deleteCompetitionConfirm: "Ta bort {name}? Den här åtgärden kan inte ångras.",
   competitionHub: "Tävlingscentral", exportJson: "Exportera JSON", resultsCsv: "Resultat CSV", import: "Importera",
@@ -101,9 +121,9 @@ const sv: Record<keyof typeof en, string> = {
   official: "OFFICIELL", flexible: "FLEXIBEL", chosen: "✓ Vald", choose: "Välj",
   icfRulesHelp: "Officiella grundvärden, bonusnivåer och tävlingsformat från ICF 2026-appendixen.",
   customRulesHelp: "Enkel startprofil för klubb, nybörjare och lekfulla format. Allt kan ändras.",
-  competitionPhases: "Tävlingsfaser", phasesHelp: "Ändra fritt. För ett enkelt format behåller du bara en fas och väljer hur många åk som räknas.",
-  addPhase: "+ Lägg till fas", phaseName: "Namn", rideCount: "Antal åk", rideTimeSeconds: "Åktid (sek)",
-  scoringMethod: "Räknas", advancing: "Går vidare", removePhase: "Ta bort {name}", back: "← Tillbaka", continue: "Fortsätt →", createCompetition: "Skapa tävling ✓",
+  competitionPhases: "Tävlingsfas", phasesHelp: "En ny tävling har en fas för bedömning och resultat.",
+  phaseName: "Namn", rideCount: "Antal åk", rideTimeSeconds: "Åktid (sek)",
+  scoringMethod: "Räknas", back: "← Tillbaka", continue: "Fortsätt →", createCompetition: "Skapa tävling ✓",
   competitionCopy: "Tävlingsspecifik kopia", rulesLead: "Ändringar gäller endast {name}. Originalprofilen påverkas inte.",
   resetIcf: "Återställ ICF-standard", resetIcfConfirm: "Återställ ICF 2026-trick och bonusar till standard för just den här tävlingen?",
   trickMatrix: "Trickmatris", tricks: "trick", newTrick: "Nytt trick", baseScore: "Grundpoäng", feature: "Feature", group: "Grupp",
@@ -135,16 +155,24 @@ interface I18nValue {
 const I18nContext = createContext<I18nValue | null>(null);
 
 function preferredLanguage(): Language {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "en" || stored === "sv") return stored;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "en" || stored === "sv") return stored;
+  } catch {
+    // The browser language is available even when storage is blocked.
+  }
   return navigator.language.toLowerCase().startsWith("sv") ? "sv" : "en";
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(preferredLanguage);
   const setLanguage = (next: Language) => {
-    localStorage.setItem(STORAGE_KEY, next);
     setLanguageState(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // The selected language still applies to this page.
+    }
   };
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const value = useMemo<I18nValue>(() => ({

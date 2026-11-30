@@ -45,7 +45,8 @@ function completeRide(competitionId: string, competitorId: string, number: numbe
 export function createDemoCompetition(): Competition {
   const id = "demo-freestyle-competition";
   const ruleSet = cloneRuleSet(icf2026RuleSet, `${id}-rules`);
-  const phases = ruleSet.competitionDefaults.phases.map((phase) => ({ ...phase, startOrder: competitors.map((competitor) => competitor.id) }));
+  const phases = [{ ...ruleSet.competitionDefaults.phases[0], advancingCompetitors: 0, startOrder: competitors.map((competitor) => competitor.id) }];
+  ruleSet.competitionDefaults.phases = structuredClone(phases);
   const rides = [
     completeRide(id, "demo-anna", 1, [["spin", "LEFT"], ["blunt", "RIGHT", ["clean", "air"]], ["loop", "FRONT", ["clean"]]]),
     completeRide(id, "demo-anna", 2, [["spin", "RIGHT", ["clean"]], ["pan-am", "LEFT", ["huge", "style"]], ["loop", "BACK", ["air"]]]),

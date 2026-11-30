@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { Competition, Ride } from "../domain/models";
+import { judgingQueue } from "../domain/judgingQueue";
 import { createId } from "../domain/models";
 import type { View } from "../components/Shell";
 import { exportCompetitionJson, exportResultsCsv, readCompetitionFile } from "../utils/export";
@@ -19,16 +20,10 @@ export function DashboardPage({ competition, onNavigate, onStartRide, onImport, 
   const [importError, setImportError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const phase = competition.phases[0];
-  const competitors = competition.competitors.slice().sort((a, b) => a.sortOrder - b.sortOrder);
-  const activeRide = competition.rides.find((ride) => ride.status === "IN_PROGRESS");
-  let nextSlot: { competitorId: string; rideNumber: number } | null = null;
-  for (let rideNumber = 1; rideNumber <= phase.ridesPerCompetitor && !nextSlot; rideNumber += 1) {
-    const competitor = competitors.find((candidate) => !competition.rides.some((ride) => ride.phaseId === phase.id && ride.competitorId === candidate.id && ride.rideNumber === rideNumber));
-    if (competitor) nextSlot = { competitorId: competitor.id, rideNumber };
-  }
+  const { competitors, rides, activeRide, nextSlot } = judgingQueue(competition, phase);
   const nextCompetitor = competitors.find((competitor) => competitor.id === (activeRide?.competitorId ?? nextSlot?.competitorId));
   const totalRides = competitors.length * phase.ridesPerCompetitor;
-  const completedRides = competition.rides.filter((ride) => ride.phaseId === phase.id && ride.status === "COMPLETE").length;
+  const completedRides = rides.filter((ride) => ride.status === "COMPLETE").length;
   const progress = totalRides ? Math.round((completedRides / totalRides) * 100) : 0;
 
   const start = () => {
@@ -88,7 +83,7 @@ export function DashboardPage({ competition, onNavigate, onStartRide, onImport, 
         </article>
         <article className="leader-card">
           <p className="eyebrow">{t("latestRecorded")}</p>
-          {competition.rides.filter((ride) => ride.status === "COMPLETE").slice(-1).map((ride) => {
+          {rides.filter((ride) => ride.status === "COMPLETE").slice(-1).map((ride) => {
             const athlete = competitors.find((item) => item.id === ride.competitorId);
             return <div key={ride.id} className="last-score"><strong>{ride.calculatedScore}</strong><span>{t("points")}</span><p>#{athlete?.startNumber} {athlete?.name}, {t("ride").toLowerCase()} {ride.rideNumber}</p></div>;
           })}
