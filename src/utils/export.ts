@@ -1,4 +1,5 @@
 import { createId, type BonusDefinition, type Competition, type ScoringRuleSet, type TrickDefinition } from "../domain/models";
+import { isCompetition } from "../domain/competitionImport";
 import { calculateClassRankings } from "../domain/scoring";
 
 function download(contents: string, filename: string, type: string): void {
@@ -42,12 +43,13 @@ export async function readCompetitionFile(file: File): Promise<Competition> {
   const wrapped = parsed && typeof parsed === "object" && "competition" in parsed
     ? (parsed as { competition?: unknown }).competition
     : parsed;
-  const competition = wrapped as Partial<Competition> | null;
-  if (!competition?.id || !Array.isArray(competition.competitors) || !Array.isArray(competition.rides) ||
-      !Array.isArray(competition.phases) || !competition.phases.length) {
+  if (!isCompetition(wrapped)) {
     throw new Error("Invalid Freestyle Judge competition file.");
   }
-  return { ...(competition as Competition), id: `${competition.id}-import-${Date.now().toString(36)}`, updatedAt: new Date().toISOString() };
+  const id = createId("competition");
+  return { ...wrapped, id, updatedAt: new Date().toISOString(),
+    rides: wrapped.rides.map(ride => ({ ...ride, competitionId: id }))
+  };
 }
 
 
