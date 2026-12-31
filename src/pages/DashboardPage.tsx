@@ -38,6 +38,8 @@ export function DashboardPage({ competition, onNavigate, onStartRide, onImport, 
 
   const handleImport = async (file?: File) => {
     if (!file) return;
+    setImportError("");
+    if (inputRef.current) inputRef.current.value = "";
     try { onImport(await readCompetitionFile(file)); }
     catch (error) { setImportError(error instanceof Error ? t("invalidImport") : t("importFailed")); }
   };
@@ -60,7 +62,7 @@ export function DashboardPage({ competition, onNavigate, onStartRide, onImport, 
           <input ref={inputRef} hidden type="file" accept="application/json,.json" onChange={(event) => void handleImport(event.target.files?.[0])} />
         </div>
       </header>
-      {importError && <div className="notice error">{importError}</div>}
+      {importError && <div role="alert" className="notice error">{importError}</div>}
 
       <section className="score-launch">
         <div className="launch-phase"><span>{t("currentPhase")}</span><strong>{phaseText(phase.name, language).toUpperCase()}</strong></div>
